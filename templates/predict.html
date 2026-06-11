@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Predict Churn · OTT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:        #f5f7ff;
+      --white:     #ffffff;
+      --border:    #e8ecf5;
+      --blue:      #4361ee;
+      --blue-lt:   #eef0fd;
+      --red:       #f72585;
+      --red-lt:    #fff0f7;
+      --green:     #06d6a0;
+      --green-lt:  #edfcf7;
+      --orange:    #fb8500;
+      --orange-lt: #fff5e6;
+      --text:      #1a1d2e;
+      --muted:     #8b92a9;
+      --shadow:    0 4px 24px rgba(67,97,238,0.08);
+      --shadow-lg: 0 12px 40px rgba(67,97,238,0.15);
+    }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    .sidebar {
+      position: fixed; top: 0; left: 0; width: 72px; height: 100vh;
+      background: var(--white); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center;
+      padding: 24px 0; gap: 8px; z-index: 100;
+      box-shadow: 2px 0 12px rgba(67,97,238,0.06);
+    }
+    .sidebar-logo {
+      width: 40px; height: 40px; background: linear-gradient(135deg, var(--blue), #7b2ff7);
+      border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      font-family: 'Clash Display', sans-serif; font-size: 12px; font-weight: 700; color: #fff; margin-bottom: 16px;
+    }
+    .nav-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; text-decoration: none; color: var(--muted); transition: all 0.2s;
+    }
+    .nav-icon:hover, .nav-icon.active { background: var(--blue-lt); color: var(--blue); transform: scale(1.08); }
+
+    .main { margin-left: 72px; padding: 32px 36px; max-width: 860px; }
+
+    .topbar { margin-bottom: 28px; animation: fadeDown 0.4s ease both; }
+    .back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; text-decoration: none; margin-bottom: 14px; transition: color 0.2s; }
+    .back-link:hover { color: var(--blue); }
+    .topbar-title { font-family: 'Clash Display', sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
+    .topbar-title span { color: var(--blue); }
+
+    /* FORM */
+    .form-card {
+      background: var(--white); border-radius: 18px; padding: 30px 32px;
+      box-shadow: var(--shadow); border: 1.5px solid var(--border);
+      animation: fadeUp 0.4s ease both;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    input, select {
+      background: var(--bg); border: 1.5px solid var(--border); color: var(--text);
+      padding: 11px 14px; border-radius: 10px; font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 14px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; width: 100%;
+    }
+    input:focus, select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(67,97,238,0.1); background: var(--white); }
+    input::placeholder { color: var(--muted); }
+    .field-hint { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+
+    .submit-btn {
+      margin-top: 24px; width: 100%; padding: 14px;
+      background: linear-gradient(135deg, var(--blue), #7b2ff7);
+      color: #fff; font-family: 'Clash Display', sans-serif;
+      font-size: 16px; font-weight: 600; border: none; border-radius: 12px;
+      cursor: pointer; transition: opacity 0.2s, transform 0.2s;
+      box-shadow: 0 6px 20px rgba(67,97,238,0.35);
+    }
+    .submit-btn:hover { opacity: 0.88; transform: translateY(-2px); }
+
+    /* RESULT */
+    .result-panel {
+      margin-top: 24px; background: var(--white); border-radius: 18px;
+      padding: 30px 32px; box-shadow: var(--shadow); border: 1.5px solid var(--border);
+      animation: popUp 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+    .result-title { font-family: 'Clash Display', sans-serif; font-size: 17px; font-weight: 700; margin-bottom: 22px; }
+
+    .result-top { display: flex; align-items: flex-end; gap: 24px; margin-bottom: 20px; }
+    .result-prob-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    .result-prob {
+      font-family: 'Clash Display', sans-serif; font-size: 64px; font-weight: 700; line-height: 1;
+    }
+    .result-prob.high   { color: var(--red); }
+    .result-prob.medium { color: var(--orange); }
+    .result-prob.low    { color: #029e77; }
+
+    .risk-badge { display: inline-flex; align-items: center; gap: 6px; padding: 7px 18px; border-radius: 30px; font-size: 13px; font-weight: 700; }
+    .risk-high   { background: var(--red-lt);    color: var(--red);    border: 1px solid rgba(247,37,133,0.25); }
+    .risk-medium { background: var(--orange-lt); color: var(--orange); border: 1px solid rgba(251,133,0,0.25); }
+    .risk-low    { background: var(--green-lt);  color: #029e77;       border: 1px solid rgba(6,214,160,0.25); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .risk-high .dot   { background: var(--red);    animation: pulse 1.4s infinite; }
+    .risk-medium .dot { background: var(--orange); animation: pulse 1.8s infinite; }
+    .risk-low .dot    { background: var(--green); }
+
+    .gauge-bar { width: 100%; height: 8px; background: var(--border); border-radius: 8px; overflow: hidden; margin: 16px 0; }
+    .gauge-fill { height: 100%; border-radius: 8px; transition: width 1s ease; }
+    .gauge-fill.high   { background: linear-gradient(90deg, var(--red), #f4a261); }
+    .gauge-fill.medium { background: linear-gradient(90deg, var(--orange), #ffd166); }
+    .gauge-fill.low    { background: linear-gradient(90deg, var(--green), #4cc9f0); }
+
+    .advice-box { background: var(--bg); border-radius: 12px; padding: 18px 20px; border: 1.5px solid var(--border); }
+    .advice-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+    .advice-text { font-size: 13px; line-height: 1.9; white-space: pre-wrap; }
+
+    @keyframes fadeUp   { from{opacity:0;transform:translateY(20px);}  to{opacity:1;transform:translateY(0);} }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-16px);} to{opacity:1;transform:translateY(0);} }
+    @keyframes popUp    { from{opacity:0;transform:scale(0.92);}        to{opacity:1;transform:scale(1);} }
+    @keyframes pulse    { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.5;transform:scale(1.5);} }
+
+    @media (max-width:640px) { .form-grid{grid-template-columns:1fr;} .main{padding:20px 16px;} }
+  </style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="sidebar-logo">OTT</div>
+  <a href="/"        class="nav-icon"        title="Dashboard">📊</a>
+  <a href="/predict" class="nav-icon active" title="Predict">🤖</a>
+  <a href="/upload"  class="nav-icon"        title="Bulk Upload">📂</a>
+</nav>
+
+<div class="main">
+  <div class="topbar">
+    <a href="/" class="back-link">← Back to Dashboard</a>
+    <div class="topbar-title">Customer <span>Churn</span> Predictor</div>
+    <div style="color:var(--muted);font-size:13px;margin-top:4px;">Enter customer details to predict churn probability</div>
+  </div>
+
+  <div class="form-card">
+    <form method="POST">
+      <div class="form-grid">
+
+        {% set hints = {
+          'tenure_months':             ('How long customer has been subscribed', '1 – 72 months'),
+          'monthly_watch_time_hours':  ('Total streaming hours in a month', '0 – 120 hours'),
+          'number_of_logins_per_week': ('Average logins per week', '0 – 30 logins'),
+          'days_since_last_login':     ('Days since the customer last logged in', '0 – 90 days'),
+          'inactivity_days':           ('Total inactive days in recent period', '0 – 120 days'),
+          'payment_failures_count':    ('Number of failed payment attempts', '0 – 5 failures'),
+          'completion_rate':           ('Ratio of content watched vs started (0.0 – 1.0)', 'e.g. 0.75'),
+          'complaint_count':           ('Number of complaints raised', '0 – 10'),
+          'reactivation_count':        ('Times account was reactivated after cancellation', '0 – 3'),
+          'subscription_type':         ('Customer plan type', 'Basic / Standard / Premium'),
+          'billing_cycle':             ('Payment frequency', 'Monthly / Quarterly / Yearly'),
+          'auto_renew_enabled':        ('Is auto-renewal turned on?', 'Yes or No'),
+          'discount_used':             ('Did the customer use a discount?', 'Yes or No')
+        } %}
+
+        {% for col in columns %}
+        {% set hint = hints.get(col, ('', '')) %}
+        <div class="field">
+          <label>{{ col.replace('_',' ').title() }}</label>
+          {% if col in categorical_columns or col in ['auto_renew_enabled','discount_used'] %}
+            <select name="{{ col }}" required>
+              {% if col in ['auto_renew_enabled','discount_used'] %}
+                {% for val in [0,1] %}
+                  <option value="{{ val }}">{{ 'Yes' if val==1 else 'No' }}</option>
+                {% endfor %}
+              {% else %}
+                {% for val in categorical_values[col] %}
+                  <option value="{{ val }}">{{ val }}</option>
+                {% endfor %}
+              {% endif %}
+            </select>
+          {% else %}
+            <input type="number" step="any" name="{{ col }}" placeholder="{{ hint[1] }}" required/>
+          {% endif %}
+          {% if hint[0] %}
+            <span class="field-hint">{{ hint[0] }}</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+
+      </div>
+      <button type="submit" class="submit-btn">🔍 &nbsp; Run Prediction</button>
+    </form>
+  </div>
+
+  {% if probability is not none %}
+  {% set cls = 'high' if risk == 'High Risk' else ('medium' if risk == 'Medium Risk' else 'low') %}
+  <div class="result-panel">
+    <div class="result-title">Prediction Result</div>
+    <div class="result-top">
+      <div>
+        <div class="result-prob-label">Churn Probability</div>
+        <div class="result-prob {{ cls }}">{{ probability }}%</div>
+      </div>
+      <div>
+        <span class="risk-badge risk-{{ cls }}">
+          <span class="dot"></span>{{ risk }}
+        </span>
+      </div>
+    </div>
+    <div class="gauge-bar">
+      <div class="gauge-fill {{ cls }}" style="width:{{ probability }}%"></div>
+    </div>
+    <div class="advice-box">
+      <div class="advice-label">🎯 Retention Strategy</div>
+      <div class="advice-text">{{ advice }}</div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+</body>
+</html>
